@@ -68,7 +68,7 @@ How the script reads the variable `WeatherForensics_API_KEY`:
 ### Usage
 If you are a Pro or Enterprise tier subscriber, set an environment variable "WeatherForensics_API_KEY" to your API Key.  Not required for the Forever Free tier.
 - Linux/macOS: export WeatherForensics_API_KEY="your-key-here"
-- Windows (Command Prompt): set WeatherForensics_API_KEY="your-key-here"
+- Windows (Command Prompt): set "WeatherForensics_API_KEY=your-key-here"
 - Windows (PowerShell): $env:WeatherForensics_API_KEY="your-key-here"
 
 Execute the client script from your terminal:
@@ -76,30 +76,121 @@ Execute the client script from your terminal:
 python mcp_client_noaa.py
 ```
 
+### Connection Notes: Redirects
+
+The weatherforensics.dev MCP addresses answer with a redirect (HTTP 308) to the current server. Some programs refuse a redirect to another host name. Tested December 12, 2026:
+
+- **Works:** Claude Code.
+- **Does not work:** Python `mcp` 1.30.0, 2.2.0 and 2.3.0; `fastmcp` 3.4.14 and 4.2.9; `@modelcontextprotocol/sdk` 1.32.2; `@modelcontextprotocol/client` 2.5.0; `mcp-remote` 0.18.3. The sample script `mcp_client_noaa.py` uses `fastmcp`, so it does not work with these versions.
+- Do not install an older library to get around this. Python `mcp` versions before 1.30.0 (and 2.x before 2.2.0) follow the redirect, but have a [known security flaw](https://osv.dev/GHSA-5h93-6whr-6q8j).
+- **Not yet tested:** Claude Desktop, claude.ai, Cursor, VS Code. Their steps below come from the documentation of each program.
+
 ---
 
-## 🤖 AI Agent Integration (Claude Desktop)
+## 🤖 AI Agent Integration
 
-To use the WeatherForensics Model Context Protocol (MCP) directly within Claude Desktop, you must bridge its local standard input/output (stdio) requirement to our remote Streamable HyperText Transfer Protocol (HTTP) server. You do this by pointing Claude Desktop to the included proxy script.
+You do not need to run a server or the sample script. Give your AI program the address of the WeatherForensics MCP server:
 
-Add the following to your `claude_desktop_config.json` file:
+- **Forever Free:** `https://weatherforensics.dev/mcp/free`
+- **Pro:** `https://weatherforensics.dev/mcp/pro?key=YOUR_KEY`
+- **Enterprise:** the address of your subscription in place of the Pro address.
 
+Your key is part of the address. Never paste the key, or an address that holds it, into a chat. Never share or commit a file that holds the key.
+
+### Claude Code
+
+Free tier:
+
+```
+claude mcp add --transport http --scope user weatherforensics https://weatherforensics.dev/mcp/free
+```
+
+Pro tier: set the `WeatherForensics_API_KEY` environment variable first (see Usage above), then run:
+
+```
+claude mcp add --transport http --scope user weatherforensics 'https://weatherforensics.dev/mcp/pro?key=${WeatherForensics_API_KEY}'
+```
+
+Keep the single quote marks. Claude Code then saves the name of the variable, not your key, and reads the key from the variable each time it starts. In Windows Command Prompt, use double quote marks. To change the tier, run `claude mcp remove weatherforensics` first.
+
+Check: `claude mcp list` shows `weatherforensics` as Connected.
+
+### claude.ai and Claude Desktop
+
+Both use the same custom connector of your Claude account.
+
+- Open https://claude.ai/customize/connectors. Select **Add**, then **Add custom connector**.
+- Enter the Free or Pro address from the list above, then select **Continue**. For Pro, put your key in place of `YOUR_KEY`.
+- If the dialog asks how to sign in, choose **No sign-in**. Select **Add**, then **Connect** if it shows.
+- Start a new chat, turn the connector on, and ask which tools it has. You should see tools with names that start with `noaa_`.
+
+Pro tier: the address, with your key in it, is saved as readable text in your account. Treat the connector like the key. On a Team or Enterprise plan, an Owner adds the connector for the organization, and every member who connects uses your key.
+
+### Cursor
+
+Add this to `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` (one project). If the file already has an `mcpServers` block, add only the `weatherforensics` entry to it.
+
+Free tier:
+
+```json
 {
   "mcpServers": {
     "weatherforensics": {
-      "command": "python",
-      "args": [
-        "/absolute/path/to/WeatherForensics-MCP/mcp_stdio_proxy.py"
-      ],
-      "env": {
-        "WeatherForensics_API_KEY": "" 
-      }
+      "url": "https://weatherforensics.dev/mcp/free"
     }
   }
 }
+```
 
-- Leave `WeatherForensics_API_KEY` blank to use the Forever Free subscription tier.
-- Ensure you replace `/absolute/path/to/` with the actual directory path to the cloned repository on your local machine.
+Pro tier (Cursor reads the key from the `WeatherForensics_API_KEY` environment variable, so the file holds no key):
+
+```json
+{
+  "mcpServers": {
+    "weatherforensics": {
+      "url": "https://weatherforensics.dev/mcp/pro?key=${env:WeatherForensics_API_KEY}"
+    }
+  }
+}
+```
+
+Set the variable for your user account, then restart Cursor. Check: the server shows its tools in the MCP settings of Cursor.
+
+### VS Code (GitHub Copilot)
+
+Add this to `~/.copilot/mcp-config.json` (Windows: `%USERPROFILE%\.copilot\mcp-config.json`). If the file already has an `mcpServers` block, add only the `weatherforensics` entry to it.
+
+Free tier:
+
+```json
+{
+  "mcpServers": {
+    "weatherforensics": {
+      "type": "http",
+      "url": "https://weatherforensics.dev/mcp/free",
+      "tools": ["*"]
+    }
+  }
+}
+```
+
+Pro tier:
+
+```json
+{
+  "mcpServers": {
+    "weatherforensics": {
+      "type": "http",
+      "url": "https://weatherforensics.dev/mcp/pro?key=YOUR_KEY",
+      "tools": ["*"]
+    }
+  }
+}
+```
+
+VS Code documents no way to put a variable or a password prompt into the address in this file. The file therefore holds your key as plain text. Do not share or commit it.
+
+Check: in a new Copilot chat, the `weatherforensics` tools are available.
 
 ---
 
