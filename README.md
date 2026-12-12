@@ -105,7 +105,7 @@ Free tier:
 claude mcp add --transport http --scope user weatherforensics https://weatherforensics.dev/mcp/free
 ```
 
-Pro tier: set the `WeatherForensics_API_KEY` environment variable first (see Usage above), then run:
+Pro tier: first save your key in the `WeatherForensics_API_KEY` environment variable of your user account (Windows: "Edit environment variables for your account". Linux and macOS: your shell profile). The commands under Usage set it for one terminal only. Then open a new terminal and run:
 
 ```
 claude mcp add --transport http --scope user weatherforensics 'https://weatherforensics.dev/mcp/pro?key=${WeatherForensics_API_KEY}'
