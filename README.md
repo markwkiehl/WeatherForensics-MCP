@@ -57,6 +57,14 @@ Configure your service tier by setting the WeatherForensics_API_KEY environment 
 - **Pro Tier**: Set the environment variable to your 39-character Application Programming Interface (API) key.
 - **Enterprise Tier**: Set the environment variable to your 39-character API key (and update the gateway URL (BASE_URL) directly in the script).
 
+How the script reads the variable `WeatherForensics_API_KEY`:
+
+- The name must be exact. With a misspelled name, the script uses the free tier.
+- The script removes spaces at the start and at the end of the value. A value of only spaces counts as empty.
+- With no key, the script prints `WeatherForensics_API_KEY is not set: using the free tier`.
+- When the server refuses the key, the script prints `The server refused the key in WeatherForensics_API_KEY`.
+- The script does not print the key.
+
 ### Usage
 If you are a Pro or Enterprise tier subscriber, set an environment variable "WeatherForensics_API_KEY" to your API Key.  Not required for the Forever Free tier.
 - Linux/macOS: export WeatherForensics_API_KEY="your-key-here"

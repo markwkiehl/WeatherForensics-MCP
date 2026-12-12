@@ -5,11 +5,12 @@
 
 # Define the script version in terms of Semantic Versioning (SemVer)
 # when Git or other versioning systems are not employed.
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 # v0.0.0    
 # v0.0.1    Revise execute_tool_with_retry()
 # v0.1.0    All new authentication and security routing architecture implemented for the server.
 # v0.1.1    Revised configuration of the WeatherForensics.dev MCP server URL & API Key.
+# v0.1.2    Do not print the API key. Remove spaces from the key. Say when the key is not set or is refused.
 
 """
 Model Context Protocol (MCP) Client Script for interaction with WeatherForensics MCP Server.
@@ -73,10 +74,23 @@ from datetime import datetime
 
 # Install with: pip install python-json-logger
 import logging
+import re
 
 # Use a named logger
 logger = logging.getLogger(Path(__file__).stem)
 logger.setLevel(logging.INFO)
+
+def hide_key(text) -> str:
+    """Returns the text with the API key replaced, also when the key is part of an address."""
+    text = re.sub(r"([?&]key=)[^&\s'\"]+", r"\1<hidden>", str(text))
+    key = globals().get("API_KEY")    # Not yet set when the first line is logged
+    return text.replace(key, "<hidden>") if key else text
+
+
+class HideKeyFormatter(logging.Formatter):
+    """Replaces the API key in each log line, also in an error text and in a traceback."""
+    def format(self, record):
+        return hide_key(super().format(record))
 
 # Setup a standard Text Handler (Not JSON)
 # This is what gcloud CLI "pretty prints" best.
@@ -86,13 +100,16 @@ if not logger.handlers:
     
     # Use a clean, classic format: [LEVEL] Message
     # This format is highly readable in both the CLI and the Console.
-    formatter = logging.Formatter('[%(levelname)s] %(message)s')
+    formatter = HideKeyFormatter('[%(levelname)s] %(message)s')
     logHandler.setFormatter(formatter)
     
     logger.addHandler(logHandler)
 
 # Prevent double-logging
 logger.propagate = False
+
+# The "mcp" library logs the full address, with the key, when a request fails.
+logging.getLogger("mcp").setLevel(logging.CRITICAL)
 
 logger.info(f"'{Path(__file__).stem}.py' v{__version__}") 
 # logger.info(), logger.warning(), logger.error()
@@ -124,6 +141,7 @@ PATH_DATA = PATH_BASE / "data"
 # injected by the AI agent or registry configuration.
 # Fallback to None if the environment variable is not set or is empty.
 API_KEY = os.environ.get("WeatherForensics_API_KEY")
+API_KEY = (API_KEY or "").strip()
 if not API_KEY:
     API_KEY = None
 
@@ -135,7 +153,8 @@ else:
 
 
 logger.info(f"BASE_URL: {BASE_URL}")
-logger.info(f"API_KEY: {API_KEY}")
+if not API_KEY:
+    logger.info("WeatherForensics_API_KEY is not set: using the free tier")
 
 
 # ----------------------------------------------------------------------
@@ -185,7 +204,7 @@ async def execute_tool_with_retry(client: Client, tool_name: str, arguments: dic
             result = await client.call_tool(tool_name, arguments)
             
             if result.is_error:
-                print(f"Tool Execution Error: {result.content}")
+                print(f"Tool Execution Error: {hide_key(result.content)}")
             elif result.content and len(result.content) > 0:
                 json_str = result.content[0].text
                 # Pass 'json_str' to an LLM.
@@ -196,7 +215,7 @@ async def execute_tool_with_retry(client: Client, tool_name: str, arguments: dic
                     if verbose: print(json.dumps(fully_decoded_dict, indent=4))
                     return json_str
                 except json.JSONDecodeError:
-                    print(f"Server returned plain text instead of JSON:\n{json_str}")
+                    print(f"Server returned plain text instead of JSON:\n{hide_key(json_str)}")
             else:
                 raise Exception("Tool execution error")
             
@@ -226,7 +245,7 @@ async def run_mcp_checks():
             init_data = client.initialize_result
 
             print("\n--- Server Metadata ---")
-            print(f"Connected to MCP Server '{init_data.serverInfo.name}' v{init_data.serverInfo.version} at: {url}")
+            print(f"Connected to MCP Server '{init_data.serverInfo.name}' v{init_data.serverInfo.version} at: {BASE_URL}")
             
             print(f"Instructions: {getattr(init_data, 'instructions', 'None provided')}")
             
@@ -265,7 +284,9 @@ async def run_mcp_checks():
 
     except Exception as e:
         logger.error(f"ERROR: {e}")
-        logger.error(f"Check your API key for the endpoint {url}.  See also WeatherForensics.dev")
+        if API_KEY and ("Unauthorized" in str(e) or "Invalid request parameters" in str(e)):
+            logger.error("The server refused the key in WeatherForensics_API_KEY")
+        logger.error(f"Check your API key for the endpoint {BASE_URL}.  See also WeatherForensics.dev")
         return
 
 
@@ -278,4 +299,4 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         print("\nClient stopped.")
     except Exception as e:
-        print(f"ERROR: {e}")
+        print(f"ERROR: {hide_key(e)}")
