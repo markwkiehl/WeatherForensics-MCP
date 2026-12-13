@@ -115,6 +115,16 @@ Keep the single quote marks. Claude Code then saves the name of the variable, no
 
 Check: `claude mcp list` shows `weatherforensics` as Connected.
 
+Free tier: after a quiet period the server can take about 30 seconds to start, and Claude Code may then report that it failed to connect. To make Claude Code wait up to 60 seconds, add this to `~/.claude/settings.json` (Windows: `%USERPROFILE%\.claude\settings.json`). If the file already has an `env` block, add only the `MCP_TIMEOUT` line to it.
+
+```json
+{
+  "env": {
+    "MCP_TIMEOUT": "60000"
+  }
+}
+```
+
 ### claude.ai and Claude Desktop
 
 Both use the same custom connector of your Claude account.
