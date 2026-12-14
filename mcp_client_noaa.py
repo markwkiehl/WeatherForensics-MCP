@@ -5,12 +5,13 @@
 
 # Define the script version in terms of Semantic Versioning (SemVer)
 # when Git or other versioning systems are not employed.
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 # v0.0.0    
 # v0.0.1    Revise execute_tool_with_retry()
 # v0.1.0    All new authentication and security routing architecture implemented for the server.
 # v0.1.1    Revised configuration of the WeatherForensics.dev MCP server URL & API Key.
 # v0.1.2    Do not print the API key. Remove spaces from the key. Say when the key is not set or is refused.
+# v0.1.3    New server addresses (mcp-free and mcp-pro.weatherforensics.dev). They do not redirect.
 
 """
 Model Context Protocol (MCP) Client Script for interaction with WeatherForensics MCP Server.
@@ -147,9 +148,9 @@ if not API_KEY:
 
 # Dynamically route to the appropriate endpoint based on the key.
 if API_KEY:
-    BASE_URL = "https://weatherforensics.dev/mcp/pro"
+    BASE_URL = "https://mcp-pro.weatherforensics.dev/mcp"
 else:
-    BASE_URL = "https://weatherforensics.dev/mcp/free"
+    BASE_URL = "https://mcp-free.weatherforensics.dev/mcp"
 
 
 logger.info(f"BASE_URL: {BASE_URL}")

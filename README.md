@@ -76,14 +76,7 @@ Execute the client script from your terminal:
 python mcp_client_noaa.py
 ```
 
-### Connection Notes: Redirects
-
-The weatherforensics.dev MCP addresses answer with a redirect (HTTP 308) to the current server. Some programs refuse a redirect to another host name. Tested December 12, 2026:
-
-- **Works:** Claude Code.
-- **Does not work:** Python `mcp` 1.30.0, 2.2.0 and 2.3.0; `fastmcp` 3.4.14 and 4.2.9; `@modelcontextprotocol/sdk` 1.32.2; `@modelcontextprotocol/client` 2.5.0; `mcp-remote` 0.18.3. The sample script `mcp_client_noaa.py` uses `fastmcp`, so it does not work with these versions.
-- Do not install an older library to get around this. Python `mcp` versions before 1.30.0 (and 2.x before 2.2.0) follow the redirect, but have a [known security flaw](https://osv.dev/GHSA-5h93-6whr-6q8j).
-- **Not yet tested:** Claude Desktop, claude.ai, Cursor, VS Code. Their steps below come from the documentation of each program.
+The old addresses `https://weatherforensics.dev/mcp/free` and `https://weatherforensics.dev/mcp/pro` answer with a redirect that some programs refuse, but the new addresses on `mcp-free.weatherforensics.dev` and `mcp-pro.weatherforensics.dev` do not redirect.
 
 ---
 
@@ -91,8 +84,8 @@ The weatherforensics.dev MCP addresses answer with a redirect (HTTP 308) to the 
 
 You do not need to run a server or the sample script. Give your AI program the address of the WeatherForensics MCP server:
 
-- **Forever Free:** `https://weatherforensics.dev/mcp/free`
-- **Pro:** `https://weatherforensics.dev/mcp/pro?key=YOUR_KEY`
+- **Forever Free:** `https://mcp-free.weatherforensics.dev/mcp`
+- **Pro:** `https://mcp-pro.weatherforensics.dev/mcp?key=YOUR_KEY`
 - **Enterprise:** the address of your subscription in place of the Pro address.
 
 Your key is part of the address. Never paste the key, or an address that holds it, into a chat. Never share or commit a file that holds the key.
@@ -102,13 +95,13 @@ Your key is part of the address. Never paste the key, or an address that holds i
 Free tier:
 
 ```
-claude mcp add --transport http --scope user weatherforensics https://weatherforensics.dev/mcp/free
+claude mcp add --transport http --scope user weatherforensics https://mcp-free.weatherforensics.dev/mcp
 ```
 
 Pro tier: first save your key in the `WeatherForensics_API_KEY` environment variable of your user account (Windows: "Edit environment variables for your account". Linux and macOS: your shell profile). The commands under Usage set it for one terminal only. Then open a new terminal and run:
 
 ```
-claude mcp add --transport http --scope user weatherforensics 'https://weatherforensics.dev/mcp/pro?key=${WeatherForensics_API_KEY}'
+claude mcp add --transport http --scope user weatherforensics 'https://mcp-pro.weatherforensics.dev/mcp?key=${WeatherForensics_API_KEY}'
 ```
 
 Keep the single quote marks. Claude Code then saves the name of the variable, not your key, and reads the key from the variable each time it starts. In Windows Command Prompt, use double quote marks. To change the tier, run `claude mcp remove weatherforensics` first.
@@ -146,7 +139,7 @@ Free tier:
 {
   "mcpServers": {
     "weatherforensics": {
-      "url": "https://weatherforensics.dev/mcp/free"
+      "url": "https://mcp-free.weatherforensics.dev/mcp"
     }
   }
 }
@@ -158,7 +151,7 @@ Pro tier (Cursor reads the key from the `WeatherForensics_API_KEY` environment v
 {
   "mcpServers": {
     "weatherforensics": {
-      "url": "https://weatherforensics.dev/mcp/pro?key=${env:WeatherForensics_API_KEY}"
+      "url": "https://mcp-pro.weatherforensics.dev/mcp?key=${env:WeatherForensics_API_KEY}"
     }
   }
 }
@@ -177,7 +170,7 @@ Free tier:
   "mcpServers": {
     "weatherforensics": {
       "type": "http",
-      "url": "https://weatherforensics.dev/mcp/free",
+      "url": "https://mcp-free.weatherforensics.dev/mcp",
       "tools": ["*"]
     }
   }
@@ -191,7 +184,7 @@ Pro tier:
   "mcpServers": {
     "weatherforensics": {
       "type": "http",
-      "url": "https://weatherforensics.dev/mcp/pro?key=YOUR_KEY",
+      "url": "https://mcp-pro.weatherforensics.dev/mcp?key=YOUR_KEY",
       "tools": ["*"]
     }
   }
