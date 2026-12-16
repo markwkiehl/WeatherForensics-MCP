@@ -85,10 +85,10 @@ The old addresses `https://weatherforensics.dev/mcp/free` and `https://weatherfo
 You do not need to run a server or the sample script. Give your AI program the address of the WeatherForensics MCP server:
 
 - **Forever Free:** `https://mcp-free.weatherforensics.dev/mcp`
-- **Pro:** `https://mcp-pro.weatherforensics.dev/mcp?key=YOUR_KEY`
-- **Enterprise:** the address of your subscription in place of the Pro address.
+- **Pro:** `https://mcp-pro.weatherforensics.dev/mcp`, with your key in the header `Authorization: Bearer YOUR_KEY`.
+- **Enterprise:** the address of your subscription in place of the Pro address, with the key sent the way your subscription states.
 
-Your key is part of the address. Never paste the key, or an address that holds it, into a chat. Never share or commit a file that holds the key.
+The setups below send the key in the header, not in the address: an address can be written into logs. A program that cannot send a header can use `https://mcp-pro.weatherforensics.dev/mcp?key=YOUR_KEY` instead. Never paste the key into a chat. Never share or commit a file that holds the key.
 
 ### Claude Code
 
@@ -101,10 +101,10 @@ claude mcp add --transport http --scope user weatherforensics https://mcp-free.w
 Pro tier: first save your key in the `WeatherForensics_API_KEY` environment variable of your user account (Windows: "Edit environment variables for your account". Linux and macOS: your shell profile). The commands under Usage set it for one terminal only. Then open a new terminal and run:
 
 ```
-claude mcp add --transport http --scope user weatherforensics 'https://mcp-pro.weatherforensics.dev/mcp?key=${WeatherForensics_API_KEY}'
+claude mcp add --transport http --scope user weatherforensics https://mcp-pro.weatherforensics.dev/mcp --header 'Authorization: Bearer ${WeatherForensics_API_KEY}'
 ```
 
-Keep the single quote marks. Claude Code then saves the name of the variable, not your key, and reads the key from the variable each time it starts. In Windows Command Prompt, use double quote marks. To change the tier, run `claude mcp remove weatherforensics` first.
+Keep the single quote marks. Claude Code then saves the name of the variable, not your key, and reads the key from the variable each time it starts. In Windows Command Prompt, use double quote marks. If you added this server before, or to change the tier, run `claude mcp remove weatherforensics` first.
 
 Check: `claude mcp list` shows `weatherforensics` as Connected.
 
@@ -123,11 +123,13 @@ Free tier: after a quiet period the server can take about 30 seconds to start, a
 Both use the same custom connector of your Claude account.
 
 - Open https://claude.ai/customize/connectors. Select **Add**, then **Add custom connector**.
-- Enter the Free or Pro address from the list above, then select **Continue**. For Pro, put your key in place of `YOUR_KEY`.
-- If the dialog asks how to sign in, choose **No sign-in**. Select **Add**, then **Connect** if it shows.
+- Enter the Free or Pro address from the list above, then select **Continue**. The address holds no key.
+- Free tier: if the dialog asks how to sign in, choose **No sign-in**.
+- Pro tier: if the dialog offers **API key**, choose it, send the key as `Authorization: Bearer`, and enter your key alone. If it does not, choose **No sign-in**, open **Request headers** (it can be under **Advanced**), add the header `authorization`, and enter `Bearer`, a space, and your key.
+- Select **Add**, then **Connect** if it shows.
 - Start a new chat, turn the connector on, and ask which tools it has. You should see tools with names that start with `noaa_`.
 
-Pro tier: the address, with your key in it, is saved as readable text in your account. Treat the connector like the key. On a Team or Enterprise plan, an Owner adds the connector for the organization, and every member who connects uses your key.
+Pro tier: Claude stores the key with the connector and does not show it again. Treat the connector like the key. To change the key, or to replace a connector whose address holds `?key=`, remove the connector and add it again. On a Team or Enterprise plan, an Owner adds the connector under **Organization settings**, then **Connectors**, and every member who connects uses your key.
 
 ### Cursor
 
@@ -145,13 +147,16 @@ Free tier:
 }
 ```
 
-Pro tier (Cursor reads the key from the `WeatherForensics_API_KEY` environment variable, so the file holds no key):
+Pro tier (Cursor reads the key from the `WeatherForensics_API_KEY` environment variable and sends it in the header, so the file holds no key):
 
 ```json
 {
   "mcpServers": {
     "weatherforensics": {
-      "url": "https://mcp-pro.weatherforensics.dev/mcp?key=${env:WeatherForensics_API_KEY}"
+      "url": "https://mcp-pro.weatherforensics.dev/mcp",
+      "headers": {
+        "Authorization": "Bearer ${env:WeatherForensics_API_KEY}"
+      }
     }
   }
 }
@@ -177,21 +182,24 @@ Free tier:
 }
 ```
 
-Pro tier:
+Pro tier (VS Code reads the key from the `WeatherForensics_API_KEY` environment variable and sends it in the header, so the file holds no key):
 
 ```json
 {
   "mcpServers": {
     "weatherforensics": {
       "type": "http",
-      "url": "https://mcp-pro.weatherforensics.dev/mcp?key=YOUR_KEY",
+      "url": "https://mcp-pro.weatherforensics.dev/mcp",
+      "headers": {
+        "Authorization": "Bearer ${WeatherForensics_API_KEY}"
+      },
       "tools": ["*"]
     }
   }
 }
 ```
 
-VS Code documents no way to put a variable or a password prompt into the address in this file. The file therefore holds your key as plain text. Do not share or commit it.
+Set the variable for your user account, then close all VS Code windows and start VS Code again.
 
 Check: in a new Copilot chat, the `weatherforensics` tools are available.
 
